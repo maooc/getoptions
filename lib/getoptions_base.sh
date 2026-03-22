@@ -53,7 +53,7 @@ getoptions() {
 		esac
 	}
 	_setup() {
-		[ "${1#-}" ] && _rest=$1
+		[ "$1" != - ] && _rest=$1 || _rest=__rest__
 		while loop "$@" && shift; do kv "$1" _; done
 	}
 	_flag() { args "" "$@"; defvar "$@"; }
