@@ -46,6 +46,23 @@ Describe "getoptions()"
 	End
 
 	Describe 'handling arguments'
+		Context 'when setup is called with - (omit restargs)'
+			parser_definition() {
+				setup -
+				flag FLAG_A -a
+			}
+			It "generates parser without restargs variable"
+				When call parse -a
+				The variable FLAG_A should eq 1
+				The status should be success
+			End
+			It "ignores non-option arguments"
+				When call parse -a arg1 arg2
+				The variable FLAG_A should eq 1
+				The status should be success
+			End
+		End
+
 		Context 'when scanning mode is default'
 			parser_definition() {
 				setup ARGS -- 'foo bar'
