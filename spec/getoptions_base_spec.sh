@@ -45,6 +45,68 @@ Describe "getoptions()"
 		The status should be success
 	End
 
+	Describe 'setup with dash (omit restargs)'
+		It "works with setup - (omit restargs variable)"
+			parse() {
+				eval "$(getoptions parser_definition -)"
+				echo "parsed"
+			}
+			parser_definition() { setup -; echo 'called' >&2; }
+			When call parse -a 1 2 3
+			The word 1 of stderr should eq "called"
+			The output should eq "parsed"
+			The status should be success
+		End
+
+		It "works with setup - and flags"
+			parse() {
+				eval "$(getoptions parser_definition _parse)"
+				_parse "$@"
+				echo "FLAG=$FLAG"
+			}
+			parser_definition() { setup -; flag FLAG -f; }
+			When call parse -f -a 1 2 3
+			The output should eq "FLAG=1"
+			The status should be success
+		End
+
+		It "works with setup - and params"
+			parse() {
+				eval "$(getoptions parser_definition _parse)"
+				_parse "$@"
+				echo "PARAM=$PARAM"
+			}
+			parser_definition() { setup -; param PARAM -p; }
+			When call parse -p value -a 1 2 3
+			The output should eq "PARAM=value"
+			The status should be success
+		End
+
+		It "works with setup - and options"
+			parse() {
+				eval "$(getoptions parser_definition _parse)"
+				_parse "$@"
+				echo "OPTION=$OPTION"
+			}
+			parser_definition() { setup -; option OPTION -o on:"default"; }
+			When call parse -o -a 1 2 3
+			The output should eq "OPTION=default"
+			The status should be success
+		End
+
+		It "works with setup - and subcommands"
+			parse() {
+				eval "$(getoptions parser_definition _parse)"
+				_parse "$@"
+				echo "FLAG=$FLAG"
+			}
+			parser_definition() { setup -; flag FLAG -f; cmd list; }
+			When call parse -f list 1 2 3
+			The output should eq "FLAG=1"
+			The status should be success
+		End
+	End
+
 	Describe 'handling arguments'
 		Context 'when scanning mode is default'
 			parser_definition() {
