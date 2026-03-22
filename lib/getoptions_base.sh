@@ -65,11 +65,15 @@ getoptions() {
 	cmd() { _mode=@ _cmds="$_cmds${_cmds:+|}'$1'"; }
 	"$@"
 	cmd() { :; }
-	_0 "${_rest:?}=''"
+	[ "$_rest" ] && _0 "${_rest}=''"
 
 	_0 "${_def:-$2}() {"
 	_1 'OPTIND=$(($#+1))'
-	_1 "while OPTARG= && [ \"\${$_rest}\" != x ] && [ \$# -gt 0 ]; do"
+	if [ "$_rest" ]; then
+		_1 "while OPTARG= && [ \"\${$_rest}\" != x ] && [ \$# -gt 0 ]; do"
+	else
+		_1 'while OPTARG= && [ $# -gt 0 ]; do'
+	fi
 	[ "$_abbr" ] && getoptions_abbr "$@"
 
 	args() {
@@ -146,8 +150,13 @@ getoptions() {
 	_3 "--no-*|--without-*) unset OPTARG ;;"
 	[ "$_alt" ] || {
 		[ "$_opts" ] && _op "-[$_opts]?*" "" ";;"
-		[ ! "$_flags" ] || _op "-[$_flags]?*" - "OPTARG= ;;" \
-			'case $2 in --*) set -- "$1" unknown "$2" && '"$_rest=x; esac;"
+		if [ "$_rest" ]; then
+			[ ! "$_flags" ] || _op "-[$_flags]?*" - "OPTARG= ;;" \
+				'case $2 in --*) set -- "$1" unknown "$2" && '"$_rest=x; esac;"
+		else
+			[ ! "$_flags" ] || _op "-[$_flags]?*" - "OPTARG= ;;" \
+				'case $2 in --*) set -- "$1" unknown "$2"; esac;'
+		fi
 	}
 	[ "$_plus" ] && {
 		[ "$_nflags" ] && _op "+[$_nflags]?*" + "unset OPTARG ;;"
@@ -158,7 +167,9 @@ getoptions() {
 	"$@"
 	rest() {
 		_4 'while [ $# -gt 0 ]; do'
-		_5 "$_rest=\"\${$_rest}" '\"\${$(($OPTIND-$#))}\""'
+		if [ "$_rest" ]; then
+			_5 "$_rest=\"\${$_rest}" '\"\${$(($OPTIND-$#))}\""'
+		fi
 		_5 "shift"
 		_4 "done"
 		_4 "break ;;"
@@ -175,7 +186,7 @@ getoptions() {
 			_4 "esac"
 			rest ;;
 		+) rest ;;
-		*) _4 "$_rest=\"\${$_rest}" '\"\${$(($OPTIND-$#))}\""'
+		*) [ "$_rest" ] && _4 "$_rest=\"\${$_rest}" '\"\${$(($OPTIND-$#))}\""'
 	esac
 	_2 "esac"
 	_2 "shift"
@@ -195,6 +206,12 @@ getoptions() {
 	_0 "}"
 
 	[ "$_help" ] && eval "shift 2; getoptions_help $1 $_help" ${3+'"$@"'}
-	[ "$_def" ] && _0 "eval $_def \${1+'\"\$@\"'}; eval set -- \"\${$_rest}\""
+	if [ "$_def" ]; then
+		if [ "$_rest" ]; then
+			_0 "eval $_def \${1+'\"\$@\"'}; eval set -- \"\${$_rest}\""
+		else
+			_0 "eval $_def \${1+'\"\$@\"'}"
+		fi
+	fi
 	_0 "# Do not execute" # exit 1
 }
